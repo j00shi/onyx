@@ -157,7 +157,7 @@ $tab-gap: 5px;
 
 .leaf-pane {
 	@include default(relative, flex);
-	@include rounding(var(--border-radius-md), 1, 0.25rem, (true, true, false, false));
+	@include rounding(var(--border-radius-md), 1, 0.25rem, (top-left, top-right));
 
 	height: 100%;
 	flex-direction: column;

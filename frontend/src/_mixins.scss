@@ -1,5 +1,3 @@
-@use "sass:list";
-
 // Notes & Rules:
 
 // - Every mixin needs a fitting name, short description and, if necessary, comments.
@@ -179,11 +177,16 @@
 // when there is a gap between the child and parent.
 // The formular is `inner radius = outer radius - (padding + border-width)`.
 // The outer shell is level 0 and there is no gap by default.
-@mixin rounding($radius, $level: 0, $gap: 0px, $corners: (true, true, true, true)) {
+@mixin rounding($radius, $level: 0, $gap: 0px, $corners: null) {
 	$r: max(0px, calc(#{$radius} - #{$level} * #{$gap}));
 
-	border-radius: if(list.nth($corners, 1), $r, 0) if(list.nth($corners, 2), $r, 0) if(list.nth($corners, 3), $r, 0)
-		if(list.nth($corners, 4), $r, 0);
+	@if not $corners {
+		border-radius: $r;
+	} @else {
+		@each $corner in $corners {
+			border-#{$corner}-radius: $r;
+		}
+	}
 }
 
 // -------------------------------------------------------------------------------------------------
