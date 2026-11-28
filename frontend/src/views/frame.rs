@@ -37,11 +37,13 @@ pub fn Frame() -> Element {
 			 r.setAttribute('data-theme', '{theme}'); \
 			 r.setAttribute('data-window-effect', '{effect}'); \
 			 r.style.setProperty('--hue', '{hue}deg'); \
-			 r.style.setProperty('--border-radius-sm', 'calc(0.5rem * {scale})'); \
-			 r.style.setProperty('--border-radius-md', 'calc(1rem * {scale})'); \
-			 r.style.setProperty('--border-radius-lg', 'calc(1.5rem * {scale})'); \
+			 r.style.setProperty('--border-radius-sm', 'calc(0.75rem * {scale})'); \
+			 r.style.setProperty('--border-radius-md', 'calc(1.5rem * {scale})'); \
+			 r.style.setProperty('--border-radius-lg', 'calc(3rem * {scale})'); \
+			 r.style.setProperty('--space-xs', 'calc(0.125rem * {spacing})'); \
 			 r.style.setProperty('--space-sm', 'calc(0.25rem * {spacing})'); \
 			 r.style.setProperty('--space-md', 'calc(0.5rem * {spacing})'); \
+			 r.style.setProperty('--space-lg', 'calc(0.75rem * {spacing})'); \
 			 r.style.setProperty('--space-xl', 'calc(1rem * {spacing})'); \
 			 r.style.setProperty('--duration-fast', 'calc(0.1s * {duration})'); \
 			 r.style.setProperty('--duration-medium', 'calc(0.2s * {duration})'); \

@@ -32,7 +32,7 @@ impl Plugin for ExamplePlugin {
 					rsx! {
 						div { class: "example-view",
 							h1 { "Example plugin view" }
-							p { "This whole page is rendered by the `example` plugin crate — it depends only on plugin-api." }
+							p { "This whole page is rendered by the `example` plugin crate." }
 						}
 					}
 				},
@@ -60,21 +60,21 @@ impl Plugin for ExamplePlugin {
 			id: "example:files".to_string(),
 			icon: || rsx! { Folder { size: "1rem" } },
 			label: "Files".to_string(),
-			content: || rsx! { p { "Files tab — contributed by the example plugin." } },
+			content: || rsx! { p { "Files tab: contributed by the example plugin." } },
 		});
 
 		app.add_sidebar_tab(SidebarTabSpec {
 			id: "example:search".to_string(),
 			icon: || rsx! { Search { size: "1rem" } },
 			label: "Search".to_string(),
-			content: || rsx! { p { "Search tab — contributed by the example plugin." } },
+			content: || rsx! { p { "Search tab: contributed by the example plugin." } },
 		});
 
 		app.add_sidebar_tab(SidebarTabSpec {
 			id: "example:bookmarks".to_string(),
 			icon: || rsx! { Bookmark { size: "1rem" } },
 			label: "Bookmarks".to_string(),
-			content: || rsx! { p { "Bookmarks tab — contributed by the example plugin." } },
+			content: || rsx! { p { "Bookmarks tab: contributed by the example plugin." } },
 		});
 	}
 }

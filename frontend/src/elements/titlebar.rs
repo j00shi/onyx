@@ -54,6 +54,14 @@ mod desktop {
 	pub(super) fn title_bar() -> Element {
 		let window = use_window();
 
+		// macOS hides the native traffic lights in fullscreen, so the sidebar drops the gutter it
+		// reserves for them; `data-fullscreen` on `#titlebar` (below) exposes that to the SCSS. Windows
+		// draws its own caption buttons and reserves no gutter, so there's nothing to track there.
+		#[cfg(target_os = "macos")]
+		let is_fullscreen = use_fullscreen(window.clone());
+		#[cfg(target_os = "windows")]
+		let is_fullscreen = false;
+
 		// Apply the chosen chrome mode to the live window whenever the setting changes. Reads the
 		// sidebar variant too: the traffic-light inset depends on how far the sidebar is from the
 		// window edge (see `apply_chrome`).
@@ -81,6 +89,7 @@ mod desktop {
 				div {
 					id: "titlebar",
 					"data-os": OS,
+					"data-fullscreen": is_fullscreen,
 					// Drag the window by the bar; double-click toggles maximize (native feel).
 					onmousedown: move |_| on_drag.drag(),
 					ondoubleclick: move |_| on_double.toggle_maximized(),
@@ -89,6 +98,27 @@ mod desktop {
 				}
 			}
 		}
+	}
+
+	/// Tracks macOS native fullscreen. The OS hides the traffic lights then, so the sidebar collapses
+	/// the gutter it reserves for them. tao updates its fullscreen state for the green-button path too
+	/// and emits a resize on both the enter and exit transitions, so re-reading it on every window
+	/// resize is reliable.
+	#[cfg(target_os = "macos")]
+	fn use_fullscreen(window: DesktopContext) -> bool {
+		use dioxus::desktop::{tao::event::Event, use_wry_event_handler, WindowEvent};
+
+		let mut fullscreen = use_signal(|| window.window.fullscreen().is_some());
+		use_wry_event_handler(move |event, _| {
+			if let Event::WindowEvent { event: WindowEvent::Resized(_), .. } = event {
+				let now = window.window.fullscreen().is_some();
+				// Resized also fires on ordinary resizes; only re-render when fullscreen flips.
+				if *fullscreen.peek() != now {
+					fullscreen.set(now);
+				}
+			}
+		});
+		fullscreen()
 	}
 
 	/// The right-hand control zone. Takes its own window handle so it needs no `PartialEq` on the
@@ -201,7 +231,7 @@ mod desktop {
 		use dioxus::desktop::LogicalPosition;
 
 		if custom {
-			let (x, y) = if variant == SidebarVariant::Floating { (20.0, 30.0) } else { (12.0, 22.0) };
+			let (x, y) = if variant == SidebarVariant::Floating { (20.0, 33.0) } else { (12.0, 25.0) };
 			LogicalPosition::new(x, y)
 		} else {
 			LogicalPosition::new(20.0, 20.0)

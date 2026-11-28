@@ -47,7 +47,7 @@ html[data-window-effect="true"] #frame {
 	padding-top: var(--space-sm);
 
 	&[data-sidebar-variant="floating"] {
-		padding-top: calc(3 * var(--space-sm));
+		padding-top: calc(var(--space-sm) + var(--space-md));
 	}
 
 	// In the small (mobile) layout the sidebars collapse away; sit the content flush to the top.

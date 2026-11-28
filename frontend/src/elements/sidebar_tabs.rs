@@ -1,12 +1,10 @@
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{ArrowLeft, ArrowRight};
 use dioxus_primitives::ContentSide;
 
-use crate::components::button::{Button, ButtonSize, ButtonVariant};
 use crate::components::sidebar::{use_sidebar, SidebarContent, SidebarGroup, SidebarHeader};
 use crate::components::tabs::{TabContent, TabList, TabTrigger, Tabs};
 use crate::components::tooltip::{Tooltip, TooltipContent, TooltipTrigger};
-use crate::views::{CUSTOM_TITLEBAR, MOBILE_REACH_LAYOUT};
+use crate::views::MOBILE_REACH_LAYOUT;
 
 /// One tab in a sidebar. The plugin API (later) hands over a list of these; for now the primary
 /// sidebar builds them by hand.
@@ -48,23 +46,6 @@ pub fn SidebarTabs(tabs: Vec<SidebarTab>, #[props(default)] default: Option<Stri
 		// activates.
 		Tabs { class: "sidebar-body", horizontal: true, default_value,
 			SidebarHeader { class: "sidebar-header",
-				// Traffic lights on macOS overlay this corner
-				if cfg!(all(feature = "desktop", target_os = "macos")) && CUSTOM_TITLEBAR() {
-					div { class: "controls-wrapper",
-						Button {
-							variant: ButtonVariant::Ghost,
-							size: ButtonSize::IconSm,
-							title: "Go back",
-							ArrowLeft { size: "1rem" }
-						}
-						Button {
-							variant: ButtonVariant::Ghost,
-							size: ButtonSize::IconSm,
-							title: "Go forward",
-							ArrowRight { size: "1rem" }
-						}
-					}
-				}
 				// `SidebarHeader` only forwards global attributes, and a forwarded `onclick` on a
 				// `TabTrigger` would be swallowed by the standard click handler. Instead the click
 				// is caught via the (`display: contents`) wrapper, which fires for every tab,

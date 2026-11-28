@@ -1,9 +1,5 @@
 @use "../mixins" as *;
 
-:root {
-	--header-height-macos: var(--header-height) + 2rem;
-}
-
 // Primary-specific styling: the tab bar and panels. The resizable panel, drag handle and
 // collapse/expand transitions are shared and live in `base_sidebar.scss`. The tablist/pill styling
 // lives with the `SidebarTabs` component in `sidebar_tabs.scss`, and the ribbon in `ribbon.scss`.
@@ -30,18 +26,6 @@
 	}
 
 	[data-state="collapsed"] .primary-sidebar {
-		// macOS also carries a window-controls row in the header, so the collapsed card edge and the
-		// resize handle start lower to clear it
-		&:has(.controls-wrapper) {
-			.sidebar-body::before {
-				top: calc(var(--header-height-macos) + 0.5rem);
-			}
-
-			.resize-handle {
-				top: calc(var(--header-height-macos) + 1rem);
-			}
-		}
-
 		.sidebar-body {
 			&::before {
 				// Slide the card's top edge down past the header
@@ -107,20 +91,6 @@
 				transition:
 					backdrop-filter var(--duration-medium) linear,
 					margin-left var(--duration-medium) linear;
-
-				// macOS stacks a window-controls row above the tab bar (rendered on macOS only)
-				&:has(.controls-wrapper) {
-					height: var(--header-height-macos);
-				}
-
-				// Wrapper for the back/forward nav and window controls
-				.controls-wrapper {
-					display: flex;
-					align-items: center;
-					justify-content: flex-end;
-					gap: var(--space-sm);
-					height: var(--header-controls-height);
-				}
 			}
 
 			.sidebar-content {
@@ -169,6 +139,38 @@
 		.sidebar-content {
 			// Floating container's fixed 0.5rem*2 padding (vendored, doesn't scale) + tabs' own --space-sm*2
 			width: calc(var(--dx-sidebar-width) - var(--space-md) * 3);
+		}
+	}
+
+	// Native macOS traffic lights overlay the window's top-left corner (see `titlebar.rs`). With the
+	// custom title bar on and the sidebar docked on the left, pad the start of the tab bar so the tabs
+	// sit beside the lights instead of under them. Shifting the whole tablist (margin + matching width
+	// trim) keeps its sliding pill aligned. Dropped in fullscreen (`data-fullscreen`), where macOS
+	// hides the lights and the gutter is just dead space.
+	#frame[data-swapped="false"]:has(> #titlebar[data-os="macos"]:not([data-fullscreen="true"]))
+		&
+		.sidebar-body
+		.sidebar-header
+		.tablist {
+		--traffic-light-width: 4.5rem;
+
+		margin-left: var(--traffic-light-width);
+		width: calc(100% - var(--traffic-light-width));
+	}
+
+	// Under the macOS custom title bar (a transparent drag overlay on the window's top strip, see
+	// `titlebar.scss`), the sidebar is lifted above it (z 55, see `base_sidebar.scss`) so its tablist
+	// stays clickable — but that also parks the header's empty gutter (where the native traffic lights
+	// float) over the overlay, swallowing window drags there. Let the header and its card backdrop fall
+	// through to the overlay while the tablist stays interactive, so the gutter drags the window.
+	#frame:has(> #titlebar[data-os="macos"]) & .primary-sidebar {
+		.sidebar-header,
+		.sidebar-body::before {
+			pointer-events: none;
+		}
+
+		.tablist {
+			pointer-events: auto;
 		}
 	}
 

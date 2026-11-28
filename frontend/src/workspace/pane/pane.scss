@@ -277,6 +277,15 @@ $tab-gap: 5px;
 	}
 }
 
+// Let the bar click-through to the title bar below
+#frame:has(> #titlebar[data-os="macos"]) .leaf-tabbar {
+	pointer-events: none;
+
+	> * {
+		pointer-events: auto;
+	}
+}
+
 // Only as wide as its tabs so the add button sits right beside them; scrolls if they overflow.
 .leaf-tablist {
 	@include rounding(var(--border-radius-md), 2, 0.25rem);
