@@ -17,30 +17,30 @@
 			right var(--duration-medium) ease-out,
 			width var(--duration-medium) ease-out;
 
-		// Wrapper of sidebar contents
-		.sidebar-body {
-			position: relative;
-			flex: 1;
-			min-height: 0;
+		// The "fake" background of the sidebar used for the expand/collapse transition
+		.sidebar-body::before {
+			@include color(
+				color-mix(in oklab, var(--dx-sidebar-background), transparent var(--transparency-strong)),
+				null
+			);
 
-			// The "fake" background of the sidebar used for the expand/collapse transition
-			&::before {
-				@include color(
-					color-mix(in oklab, var(--dx-sidebar-background), transparent var(--transparency-strong)),
-					null
-				);
-
-				backdrop-filter: blur(var(--blur));
-				content: "";
-				position: absolute;
-				z-index: 0;
-				inset: 0;
-				box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
-				border: var(--border);
-				border-radius: var(--border-radius-md);
-				transition: top var(--duration-medium) linear;
-			}
+			backdrop-filter: blur(var(--blur));
+			content: "";
+			position: absolute;
+			z-index: 0;
+			inset: 0;
+			box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+			border: var(--border);
+			border-radius: var(--border-radius-md);
+			transition: top var(--duration-medium) linear;
 		}
+	}
+
+	// Wrapper of sidebar contents
+	.sidebar-body {
+		position: relative;
+		flex: 1;
+		min-height: 0;
 	}
 
 	// Hides the default floating sidebar border
@@ -88,6 +88,16 @@
 
 	// Sidebar (not floating)
 	[data-variant="sidebar"] {
+		// The non-floating variant has no container padding, so the sidebar sits a bit wider and the
+		// handle lands at the outer edge. Nudge it inward so it sits near the edge like the floating one
+		&[data-side="left"] .resize-handle {
+			right: calc(var(--space-md) * -1);
+		}
+
+		&[data-side="right"] .resize-handle {
+			left: calc(var(--space-md) * -1);
+		}
+
 		.base-sidebar {
 			padding: 0;
 
@@ -143,18 +153,6 @@
 	[data-side="right"] .base-sidebar .resize-handle {
 		right: auto;
 		left: 0;
-	}
-
-	// The non-floating variant has no container padding, so the sidebar sits a bit wider and the
-	// handle lands at the outer edge. Nudge it inward so it sits near the edge like the floating one
-	[data-variant="sidebar"] {
-		&[data-side="left"] .resize-handle {
-			right: calc(var(--space-md) * -1);
-		}
-
-		&[data-side="right"] .resize-handle {
-			left: calc(var(--space-md) * -1);
-		}
 	}
 
 	// Resize handle only visible when dragging. Needs ">" or else both handles are highlighted.
