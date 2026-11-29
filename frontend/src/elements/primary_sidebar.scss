@@ -111,6 +111,9 @@
 			}
 
 			.panel-tab-content {
+				// Pin to the expanded width so the panel's collapse (animated flex-grow) clips the
+				// content instead of stretching it narrower and reflowing the text. Tracks resizes.
+				min-width: calc(var(--dx-sidebar-width) - var(--dx-sidebar-width-icon) - 2 * var(--space-md));
 				flex: 1;
 				padding: var(--space-xl);
 				overflow-y: auto;
