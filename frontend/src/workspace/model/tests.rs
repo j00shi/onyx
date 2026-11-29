@@ -12,7 +12,7 @@ fn split_of(ws: &Workspace, id: NodeId) -> Option<(Axis, Vec<NodeId>, Vec<f32>)>
 }
 
 fn children_of(ws: &Workspace, id: NodeId) -> Vec<NodeId> {
-	split_of(ws, id).map(|s| s.1).unwrap_or_default()
+	split_of(ws, id).map_or(Vec::new(), |s| s.1)
 }
 
 /// True if every fraction is within epsilon of `expected`.

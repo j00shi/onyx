@@ -58,3 +58,5 @@ option_if_let_else = "allow"
 module_inception = "allow"
 # Fires inside the generated code of the `asset!()` macro; not actionable.
 volatile_composites = "allow"
+# Fires on the empty `Props` enum the `#[component]` macro generates; not actionable.
+empty_enums = "allow"
