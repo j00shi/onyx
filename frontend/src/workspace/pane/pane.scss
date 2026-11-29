@@ -192,15 +192,31 @@ $tab-gap: 5px;
 
 .leaf-tabbar.leaf-tabbar {
 	@include default(absolute, flex);
-	@include rounding(var(--border-radius-md), 1, 0.25rem);
-	@include color(color-mix(in oklab, var(--primary-color-5), transparent var(--transparency-normal)), null);
 	@include space(null, var(--space-sm), var(--space-sm));
 
-	backdrop-filter: blur(var(--blur));
 	z-index: 60;
 	inset: 0 0 auto;
 	height: var(--header-height);
 	transition: margin var(--duration-medium) ease-out;
+
+	// While its context menu is open, lift this bar above sibling panes' bars (also z 60) so the
+	// fixed menu — trapped in this bar's stacking context — paints over them instead of under.
+	&[data-menu-open="true"] {
+		z-index: 1000;
+	}
+
+	// backdrop-filter breaks position fixed for the context menu, so the blur is added to this
+	// pseudo-element
+	&::before {
+		@include rounding(var(--border-radius-md), 1, 0.25rem);
+		@include color(color-mix(in oklab, var(--primary-color-5), transparent var(--transparency-normal)), null);
+
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		backdrop-filter: blur(var(--blur));
+	}
 
 	// The non-floating sidebar does not provide a gap so this adds them
 	#content[data-sidebar-variant="sidebar"] & {
@@ -226,7 +242,7 @@ $tab-gap: 5px;
 
 	// An ancestor split paints one shared `.pane-band` across this top row; drop this bar's own
 	// background/blur/rounding so the panes read as a single continuous bar (just hold the controls).
-	&[data-merged="true"] {
+	&[data-merged="true"]::before {
 		background-color: transparent;
 		border-radius: 0;
 		backdrop-filter: none;
@@ -234,27 +250,8 @@ $tab-gap: 5px;
 
 	// No rounding on small layout
 	@media (width <= 768px) {
-		border-radius: 0;
-	}
-
-	// Split-pane dropdown trigger. The descendant selector outranks the vendored
-	// `.dx-dropdown-menu-trigger` so we can reset its chunky default to a plain icon button.
-	.leaf-tab-split {
-		@include flex-center;
-		@include size(null, 100%, 1);
-		@include rounding(var(--border-radius-md), 2, 0.25rem);
-		@include color(transparent, var(--secondary-color-4));
-
-		max-width: 2rem;
-		padding: 0;
-		box-shadow: none;
-
-		&:is(:hover, :focus-visible) {
-			@include color(
-				var(--light, var(--primary-color-5))
-					var(--dark, color-mix(in oklab, var(--primary-color-5) 50%, transparent)),
-				var(--secondary-color-1)
-			);
+		&::before {
+			border-radius: 0;
 		}
 	}
 
@@ -315,7 +312,7 @@ $tab-gap: 5px;
 // the tab and the whole pill is a click target.
 .leaf-tab {
 	@include default(relative, flex);
-	@include size(12rem, 100%);
+	@include size(10rem, 100%);
 	@include rounding(var(--border-radius-md), 2, 0.25rem);
 
 	color: var(--secondary-color-5);
@@ -346,7 +343,7 @@ $tab-gap: 5px;
 	}
 
 	&::after {
-		@include size(1px, 100%);
+		@include size(1px, 1.5rem);
 
 		content: "";
 		position: absolute;
@@ -356,7 +353,9 @@ $tab-gap: 5px;
 
 	// No gap on the last tab. This divider would overhang the content and make the
 	// tablist always scroll
-	&:last-child::after {
+	// Each pill is wrapped by its context-menu trigger, so `.leaf-tab:last-child` always matches;
+	// key off the last trigger wrapper instead.
+	.leaf-tab-cm:last-child &::after {
 		display: none;
 	}
 }
@@ -391,6 +390,27 @@ $tab-gap: 5px;
 		);
 
 		opacity: 1;
+	}
+}
+
+// The per-tab context-menu wrapper (ContextMenu root + its trigger) must not create a box, so the
+// tab pill stays the direct flex child of `.leaf-tablist`.
+.leaf-tab-cm {
+	display: contents;
+}
+
+#leaf-tab-cm-menu {
+	@include color(color-mix(in oklab, var(--dx-sidebar-background), transparent var(--transparency-strong)), null);
+	@include rounding(var(--border-radius-md), 1, 0.25rem);
+
+	backdrop-filter: blur(var(--blur));
+	padding: var(--space-sm);
+	min-width: 0;
+
+	& > div {
+		@include rounding(var(--border-radius-md), 1, 0.25rem);
+
+		gap: var(--space-md);
 	}
 }
 

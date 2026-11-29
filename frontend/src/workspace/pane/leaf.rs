@@ -2,7 +2,7 @@
 //! content, which doubles as an edge/center drop target while a tab is being dragged.
 
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{Columns2, PanelLeft, PanelRight, Plus, X};
+use dioxus_icons::lucide::{PanelBottom, PanelLeft, PanelRight, PanelTop, Plus, X};
 use plugin_api::ViewId;
 
 use super::super::model::{Edge, Node, NodeId};
@@ -12,7 +12,8 @@ use super::{
 	DRAG_THRESHOLD,
 };
 use crate::components::button::{Button, ButtonSize, ButtonVariant};
-use crate::components::dropdown_menu::{DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger};
+use crate::components::context_menu;
+use crate::components::context_menu::{ContextMenu, ContextMenuContent, ContextMenuItem};
 use crate::elements::{PRIMARY_SIDEBAR_TOGGLE, SECONDARY_SIDEBAR_TOGGLE};
 use crate::views::{NEW_TAB_VIEW, SIDEBAR_SWAPPED};
 
@@ -45,6 +46,12 @@ pub(super) fn LeafPane(id: NodeId, merged: bool, top_left: bool, top_right: bool
 	let mut tab_size = use_signal(|| (0.0_f64, 0.0_f64));
 	// Mounted pill elements keyed by tab id, so we can scroll the active tab into view.
 	let mut tab_els = use_signal(std::collections::HashMap::<u64, std::rc::Rc<MountedData>>::new);
+	// Open state of the tab context menu, controlled so a left-click on a tab can dismiss it.
+	let mut menu_open = use_signal(|| false);
+	// The tab a right-click opened the context menu on: (index, its view). There's a single menu
+	// instance (rendered outside the scroll-masked tablist so it isn't clipped); this says which tab
+	// its actions apply to.
+	let mut menu_target = use_signal(|| None::<(usize, ViewId)>);
 
 	// Keep the active tab in view: scroll to it whenever it changes (a new tab is added, or a
 	// partially-visible tab is clicked). Reads WORKSPACE and `tab_els` so it reruns when the active
@@ -79,7 +86,14 @@ pub(super) fn LeafPane(id: NodeId, merged: bool, top_left: bool, top_right: bool
 
 	rsx! {
 		div { class: "leaf-pane",
-			div { class: "leaf-tabbar", role: "tablist", "data-merged": merged, "data-inner-top": inner_top,
+			div {
+				class: "leaf-tabbar",
+				role: "tablist",
+				"data-merged": merged,
+				"data-inner-top": inner_top,
+				// Lift this bar's stacking context above sibling panes' bars while its menu is open, so
+				// the (fixed) menu isn't painted under an adjacent pane's tab bar (see `.leaf-tabbar`).
+				"data-menu-open": menu_open(),
 				// Toggles whichever sidebar is docked on the left (primary unless swapped); only on the
 				// top-left bar, since that's the one that meets the left sidebar.
 				if top_left {
@@ -97,121 +111,205 @@ pub(super) fn LeafPane(id: NodeId, merged: bool, top_left: bool, top_right: bool
 						PanelLeft { size: "1rem" }
 					}
 				}
-				div {
-					// `dragging` makes the pills' children pointer-transparent mid-drag so pointermove
-					// coordinates stay relative to the pill (see the per-tab handler below).
-					class: if DRAG().is_some() { "leaf-tablist dragging" } else { "leaf-tablist" },
-					onpointerup: move |e: PointerEvent| {
-						if DRAG().is_some() {
-							e.stop_propagation();
-							commit_drag();
-						} else {
-							press.set(None);
-						}
-					},
-					// A fast drag can leave the bar before the move threshold registers on a tab;
-					// promote here too so dragging a tab straight out still starts a drag.
-					onpointerleave: move |_| {
-						if DRAG().is_some() {
-							return;
-						}
-						if let Some((idx, _, _)) = press() {
-							*DRAG.write() = Some(TabDrag { source: id, index: idx, over: None });
-							moved.set(true);
-							press.set(None);
-						}
-					},
-					for (i , tab) in tabs.iter().enumerate() {
-						// The tab is the clickable pill; the close button lives inside it so the whole
-						// pill (not just the label) switches tabs. It's a div, not a button, so the
-						// close button can nest inside it.
-						div {
-							key: "{tab.id.0}",
-							class: "leaf-tab",
-							role: "tab",
-							tabindex: 0,
-							"aria-selected": if i == active { "true" } else { "false" },
-							"data-dragging": if dragged == Some(i) { "true" } else { "false" },
-							onmounted: {
-								let tab_id = tab.id.0;
-								move |e: MountedEvent| {
-									tab_els.write().insert(tab_id, e.data());
-								}
-							},
-							onresize: move |e| {
-								if let Ok(size) = e.get_border_box_size() {
-									tab_size.set((size.width, size.height));
-								}
-							},
-							onpointerdown: move |e: PointerEvent| {
-								let c = e.client_coordinates();
-								press.set(Some((i, c.x, c.y)));
-								moved.set(false);
-							},
-							// Promote a pending press to a drag once it moves past the threshold, then mark
-							// the slot before/after this tab and place the insertion line there.
-							onpointermove: move |e: PointerEvent| {
-								if DRAG().is_none() {
-									let Some((idx, sx, sy)) = press() else {
-										return;
-									};
-									let c = e.client_coordinates();
-									if (c.x - sx).hypot(c.y - sy) <= DRAG_THRESHOLD {
-										return;
-									}
-									*DRAG.write() = Some(TabDrag { source: id, index: idx, over: None });
-									moved.set(true);
-									press.set(None);
-								}
+				// One context menu for the whole bar. The tablist is scroll-masked, and a mask clips its
+				// whole subtree (fixed descendants included), so the menu can't live inside it — instead
+				// each pill carries a trigger and the single `ContextMenuContent` sits outside the mask,
+				// below. `display: contents` (see `.leaf-tab-cm`) keeps this wrapper boxless so the
+				// tablist stays the bar's flex child.
+				ContextMenu {
+					class: "leaf-tab-cm",
+					open: Some(menu_open()),
+					on_open_change: move |v| menu_open.set(v),
+					div {
+						// `dragging` makes the pills' children pointer-transparent mid-drag so pointermove
+						// coordinates stay relative to the pill (see the per-tab handler below).
+						class: if DRAG().is_some() { "leaf-tablist dragging" } else { "leaf-tablist" },
+						onpointerup: move |e: PointerEvent| {
+							if DRAG().is_some() {
 								e.stop_propagation();
-								let (tw, th) = tab_size();
-								let el = e.element_coordinates();
-								let cl = e.client_coordinates();
-								let before = el.x < tw / 2.0;
-								set_over(DropTarget::Bar(id, if before { i } else { i + 1 }));
-								let left = cl.x - el.x;
-								// Snap to the near edge; CSS nudges the line to the gap's center so both sides of a
-								// gap land on the same point instead of two edges a gap apart.
-								let (line_x, shift) =
-									if before { (left, GapShift::Before) } else { (left + tw, GapShift::After) };
-								set_hint(DropHint { x: line_x - 1.5, y: cl.y - el.y, w: 3.0, h: th, line: true, shift });
-							},
-							onclick: move |_| {
-								if moved() {
-									moved.set(false);
-									return;
-								}
-								WORKSPACE.write().set_active(id, i);
-							},
-							onkeydown: move |e: KeyboardEvent| {
-								let activate = match e.key() {
-									Key::Enter => true,
-									Key::Character(c) => c == " ",
-									_ => false,
-								};
-								if activate {
-									e.prevent_default();
-									WORKSPACE.write().set_active(id, i);
-								}
-							},
-							span { class: "leaf-tab-title",
-								{
-									let title = plugin_api::VIEWS
-										.read()
-										.get(&tab.view)
-										.map_or_else(|| tab.view.clone(), |s| s.title.clone());
-									rsx! { "{title}" }
+								commit_drag();
+							} else {
+								press.set(None);
+							}
+						},
+						// A fast drag can leave the bar before the move threshold registers on a tab;
+						// promote here too so dragging a tab straight out still starts a drag.
+						onpointerleave: move |_| {
+							if DRAG().is_some() {
+								return;
+							}
+							if let Some((idx, _, _)) = press() {
+								*DRAG.write() = Some(TabDrag { source: id, index: idx, over: None });
+								moved.set(true);
+								press.set(None);
+							}
+						},
+						for (i , tab) in tabs.iter().enumerate() {
+							// Each pill is a trigger for the shared menu. The pill's `oncontextmenu` records
+							// which tab was hit before the event bubbles to the trigger that opens the menu.
+							context_menu::ContextMenuTrigger { key: "{tab.id.0}", class: "leaf-tab-cm",
+								// The tab is the clickable pill; the close button lives inside it so the whole
+								// pill (not just the label) switches tabs. It's a div, not a button, so the
+								// close button can nest inside it.
+								div {
+									class: "leaf-tab",
+									role: "tab",
+									tabindex: 0,
+									"aria-selected": if i == active { "true" } else { "false" },
+									"data-dragging": if dragged == Some(i) { "true" } else { "false" },
+									oncontextmenu: {
+										let view = tab.view.clone();
+										move |_| menu_target.set(Some((i, view.clone())))
+									},
+									onmounted: {
+										let tab_id = tab.id.0;
+										move |e: MountedEvent| {
+											tab_els.write().insert(tab_id, e.data());
+										}
+									},
+									onresize: move |e| {
+										if let Ok(size) = e.get_border_box_size() {
+											tab_size.set((size.width, size.height));
+										}
+									},
+									onpointerdown: move |e: PointerEvent| {
+										let c = e.client_coordinates();
+										press.set(Some((i, c.x, c.y)));
+										moved.set(false);
+									},
+									// Promote a pending press to a drag once it moves past the threshold, then mark
+									// the slot before/after this tab and place the insertion line there.
+									onpointermove: move |e: PointerEvent| {
+										if DRAG().is_none() {
+											let Some((idx, sx, sy)) = press() else {
+												return;
+											};
+											let c = e.client_coordinates();
+											if (c.x - sx).hypot(c.y - sy) <= DRAG_THRESHOLD {
+												return;
+											}
+											*DRAG.write() = Some(TabDrag { source: id, index: idx, over: None });
+											moved.set(true);
+											press.set(None);
+										}
+										e.stop_propagation();
+										let (tw, th) = tab_size();
+										let el = e.element_coordinates();
+										let cl = e.client_coordinates();
+										let before = el.x < tw / 2.0;
+										set_over(DropTarget::Bar(id, if before { i } else { i + 1 }));
+										let left = cl.x - el.x;
+										// Snap to the near edge; CSS nudges the line to the gap's center so both sides of a
+										// gap land on the same point instead of two edges a gap apart.
+										let (line_x, shift) =
+											if before { (left, GapShift::Before) } else { (left + tw, GapShift::After) };
+										set_hint(DropHint { x: line_x - 1.5, y: cl.y - el.y, w: 3.0, h: th, line: true, shift });
+									},
+									onclick: move |_| {
+										if moved() {
+											moved.set(false);
+											return;
+										}
+										// A left-click on a tab dismisses an open menu (it sits inside the menu root,
+										// so the outside-dismiss doesn't cover it) before switching tabs.
+										menu_open.set(false);
+										WORKSPACE.write().set_active(id, i);
+									},
+									onkeydown: move |e: KeyboardEvent| {
+										let activate = match e.key() {
+											Key::Enter => true,
+											Key::Character(c) => c == " ",
+											_ => false,
+										};
+										if activate {
+											e.prevent_default();
+											WORKSPACE.write().set_active(id, i);
+										}
+									},
+									span { class: "leaf-tab-title",
+										{
+											let title = plugin_api::VIEWS
+												.read()
+												.get(&tab.view)
+												.map_or_else(|| tab.view.clone(), |s| s.title.clone());
+											rsx! { "{title}" }
+										}
+									}
+									button {
+										class: "leaf-tab-close",
+										"aria-label": "Close tab",
+										onclick: move |e: MouseEvent| {
+											e.stop_propagation();
+											WORKSPACE.write().close_tab(id, i);
+										},
+										X { size: "1rem" }
+									}
 								}
 							}
-							button {
-								class: "leaf-tab-close",
-								"aria-label": "Close tab",
-								onclick: move |e: MouseEvent| {
-									e.stop_propagation();
-									WORKSPACE.write().close_tab(id, i);
-								},
-								X { size: "1rem" }
-							}
+						}
+					}
+					// Rendered outside the masked tablist so it isn't clipped. Its actions apply to
+					// `menu_target` — the tab the open right-click landed on.
+					ContextMenuContent { id: "leaf-tab-cm-menu",
+						ContextMenuItem {
+							class: "leaf-tab-cm-item",
+							value: "close".to_string(),
+							index: 0usize,
+							on_select: move |_| {
+								if let Some((idx, _)) = menu_target() {
+									WORKSPACE.write().close_tab(id, idx);
+								}
+							},
+							X { size: "1rem" }
+							"Close"
+						}
+						ContextMenuItem {
+							class: "leaf-tab-cm-item",
+							value: "split-right".to_string(),
+							index: 1usize,
+							on_select: move |_| {
+								if let Some((_, view)) = menu_target() {
+									split_toward(id, Some(view), Edge::Right);
+								}
+							},
+							PanelRight { size: "1rem" }
+							"Split right"
+						}
+						ContextMenuItem {
+							class: "leaf-tab-cm-item",
+							value: "split-left".to_string(),
+							index: 2usize,
+							on_select: move |_| {
+								if let Some((_, view)) = menu_target() {
+									split_toward(id, Some(view), Edge::Left);
+								}
+							},
+							PanelLeft { size: "1rem" }
+							"Split left"
+						}
+						ContextMenuItem {
+							class: "leaf-tab-cm-item",
+							value: "split-down".to_string(),
+							index: 3usize,
+							on_select: move |_| {
+								if let Some((_, view)) = menu_target() {
+									split_toward(id, Some(view), Edge::Bottom);
+								}
+							},
+							PanelBottom { size: "1rem" }
+							"Split down"
+						}
+						ContextMenuItem {
+							class: "leaf-tab-cm-item",
+							value: "split-up".to_string(),
+							index: 4usize,
+							on_select: move |_| {
+								if let Some((_, view)) = menu_target() {
+									split_toward(id, Some(view), Edge::Top);
+								}
+							},
+							PanelTop { size: "1rem" }
+							"Split up"
 						}
 					}
 				}
@@ -221,50 +319,6 @@ pub(super) fn LeafPane(id: NodeId, merged: bool, top_left: bool, top_right: bool
 					size: ButtonSize::IconSm,
 					onclick: move |_| WORKSPACE.write().add_tab(id, NEW_TAB_VIEW.to_string()),
 					Plus { size: "1rem" }
-				}
-				// Split this pane toward a side, duplicating the active tab's view into the new pane.
-				DropdownMenu {
-					DropdownMenuTrigger { class: "leaf-tab-split", "aria-label": "Split pane",
-						Columns2 { size: "1rem" }
-					}
-					DropdownMenuContent { class: "leaf-split-menu",
-						DropdownMenuItem::<String> {
-							value: "right".to_string(),
-							index: 0usize,
-							on_select: {
-								let view = active_view.clone();
-								move |_| split_toward(id, view.clone(), Edge::Right)
-							},
-							"Split right"
-						}
-						DropdownMenuItem::<String> {
-							value: "left".to_string(),
-							index: 1usize,
-							on_select: {
-								let view = active_view.clone();
-								move |_| split_toward(id, view.clone(), Edge::Left)
-							},
-							"Split left"
-						}
-						DropdownMenuItem::<String> {
-							value: "down".to_string(),
-							index: 2usize,
-							on_select: {
-								let view = active_view.clone();
-								move |_| split_toward(id, view.clone(), Edge::Bottom)
-							},
-							"Split down"
-						}
-						DropdownMenuItem::<String> {
-							value: "up".to_string(),
-							index: 3usize,
-							on_select: {
-								let view = active_view.clone();
-								move |_| split_toward(id, view.clone(), Edge::Top)
-							},
-							"Split up"
-						}
-					}
 				}
 				// Toggles whichever sidebar is docked on the right (secondary unless swapped); only on
 				// the top-right bar, pushed to the far end.
