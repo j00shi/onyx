@@ -34,6 +34,7 @@
 
 			.sidebar-header {
 				backdrop-filter: blur(var(--blur));
+				border: var(--border);
 			}
 
 			// When collapsed, the content keeps its expanded width but is click-through

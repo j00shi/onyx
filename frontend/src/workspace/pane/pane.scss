@@ -216,6 +216,7 @@ $tab-gap: 5px;
 		z-index: -1;
 		inset: 0;
 		backdrop-filter: blur(var(--blur));
+		border: var(--border);
 	}
 
 	// The non-floating sidebar does not provide a gap so this adds them

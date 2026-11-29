@@ -94,6 +94,7 @@
 		@include rounding(var(--border-radius-md), 2, 0.25rem);
 
 		padding: var(--space-sm);
+		padding-left: var(--space-md);
 		border: var(--border);
 		font-size: 0.85rem;
 		letter-spacing: 0.25rem;
