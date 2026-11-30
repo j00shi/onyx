@@ -1,0 +1,80 @@
+name: Deploy to GitHub Pages
+
+# Builds the Starlight docs and the Dioxus web app, serves the app at /onyx/app/,
+# and publishes the combined site to GitHub Pages.
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+# Allow one concurrent deployment; cancel older in-progress runs.
+concurrency:
+    group: pages
+    cancel-in-progress: true
+
+jobs:
+    build:
+        name: Build site
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Setup Node
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 20
+
+            - name: Install Rust toolchain (wasm)
+              uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: wasm32-unknown-unknown
+
+            - name: Cache cargo build
+              uses: Swatinem/rust-cache@v2
+
+            - name: Install Dioxus CLI
+              uses: cargo-bins/cargo-binstall@main
+            - run: cargo binstall dioxus-cli@0.7.10 -y
+
+            # The app's committed CSS is compiled from SCSS; refresh it before building.
+            - name: Build CSS
+              run: |
+                  npm ci
+                  npm run build:css
+
+            # --base-path makes the app fetch assets from /onyx/app/ (its Pages subpath).
+            - name: Build web app
+              run: dx build --package web --release --base-path onyx/app
+
+            - name: Build docs
+              run: |
+                  cd docs
+                  npm ci
+                  npm run build
+
+            # Drop the app's static output into the docs site at /app.
+            - name: Combine app into docs output
+              run: cp -r target/dx/web/release/web/public docs/dist/app
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v3
+              with:
+                  path: docs/dist
+
+    deploy:
+        name: Deploy
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4

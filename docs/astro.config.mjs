@@ -24,6 +24,13 @@ export default defineConfig({
 						{ label: 'Interactive islands', slug: 'examples/islands' },
 					],
 				},
+				{
+					// The live app is served at /onyx/app/ by the Pages deploy (not in local dev).
+					// Starlight prepends `base`, so write the path without it.
+					label: 'Launch the app ↗',
+					link: '/app/',
+					attrs: { target: '_blank', rel: 'noopener' },
+				},
 			],
 		}),
 	],
