@@ -1,0 +1,28 @@
+name: Mirror to Codeberg
+
+# Keeps the old Codeberg remote in sync now that GitHub is the source of truth.
+# Pushes every branch and tag to Codeberg on each push, pruning deleted branches.
+
+on:
+    push:
+        branches: ["**"]
+        tags: ["**"]
+    delete:
+
+jobs:
+    mirror:
+        name: Push to Codeberg
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Mirror all branches and tags
+              env:
+                  CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+              run: |
+                  git push --force --prune \
+                      "https://Joshi:${CODEBERG_TOKEN}@codeberg.org/Joshi/onyx.git" \
+                      "+refs/remotes/origin/*:refs/heads/*" \
+                      "+refs/tags/*:refs/tags/*"
