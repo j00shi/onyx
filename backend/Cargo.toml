@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-dioxus = { workspace = true, features = ["fullstack"] }
+dioxus = { workspace = true }
 
 [features]
-server = ["dioxus/server"]
+server = ["dioxus/server", "dioxus/fullstack"]
 
 [lints]
 workspace = true
