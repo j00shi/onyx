@@ -1,0 +1,50 @@
+---
+// This component renders static HTML on the server. The <script> below is bundled
+// by Astro and runs in the browser — a tiny "island" of interactivity.
+---
+
+<div class="counter">
+	<button type="button" data-decrement aria-label="decrement">−</button>
+	<output>0</output>
+	<button type="button" data-increment aria-label="increment">+</button>
+</div>
+
+<script>
+	document.querySelectorAll<HTMLElement>('.counter').forEach((counter) => {
+		const output = counter.querySelector('output');
+		let count = 0;
+		const render = () => {
+			if (output) output.textContent = String(count);
+		};
+		counter.querySelector('[data-increment]')?.addEventListener('click', () => {
+			count += 1;
+			render();
+		});
+		counter.querySelector('[data-decrement]')?.addEventListener('click', () => {
+			count -= 1;
+			render();
+		});
+	});
+</script>
+
+<style>
+	.counter {
+		display: inline-flex;
+		gap: 0.5rem;
+		align-items: center;
+	}
+
+	.counter button {
+		cursor: pointer;
+		padding: 0.25rem 0.75rem;
+		font-size: 1.1rem;
+		line-height: 1;
+	}
+
+	.counter output {
+		min-width: 2.5rem;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+		font-size: 1.25rem;
+	}
+</style>

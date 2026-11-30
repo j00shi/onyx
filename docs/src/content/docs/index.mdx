@@ -1,0 +1,39 @@
+---
+title: Onyx Docs
+description: Documentation for Onyx, built with Astro and Starlight.
+template: splash
+hero:
+  tagline: A demo docs site built with Astro + Starlight.
+  image:
+    file: ../../assets/houston.webp
+  actions:
+    - text: Get started
+      link: /onyx/start/introduction/
+      icon: right-arrow
+    - text: Astro docs
+      link: https://docs.astro.build
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## What's in here
+
+These pages are **examples of what Astro and Starlight can do** — not real Onyx
+documentation yet. Browse them to see the building blocks.
+
+<CardGrid stagger>
+	<Card title="Markdown & frontmatter" icon="document">
+		Headings, tables, code blocks, and page metadata.
+	</Card>
+	<Card title="Starlight components" icon="puzzle">
+		Asides, tabs, cards, steps, and file trees out of the box.
+	</Card>
+	<Card title="Interactive islands" icon="rocket">
+		Ship client-side JavaScript only where you need it.
+	</Card>
+	<Card title="Raw Astro pages" icon="seti:astro">
+		A standalone `.astro` page outside the docs collection.
+	</Card>
+</CardGrid>

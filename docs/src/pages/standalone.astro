@@ -1,0 +1,51 @@
+---
+// A plain Astro page (not part of the Starlight docs collection). The frontmatter
+// below is JavaScript that runs at build time; the markup can use its values.
+const base = import.meta.env.BASE_URL;
+
+const features = [
+	{ name: 'Component islands', detail: 'Interactive bits, static everywhere else.' },
+	{ name: 'Zero JS by default', detail: 'Ship HTML and CSS unless you opt in.' },
+	{ name: 'Bring your own UI', detail: 'React, Vue, Svelte, Solid — or none at all.' },
+];
+const builtAt = new Date().toISOString();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Raw Astro page</title>
+		<style>
+			body {
+				font-family: system-ui, sans-serif;
+				max-width: 42rem;
+				margin: 4rem auto;
+				padding: 0 1rem;
+				line-height: 1.6;
+			}
+			code {
+				background: #eee;
+				padding: 0.1rem 0.3rem;
+				border-radius: 0.2rem;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>A standalone Astro page</h1>
+			<p>
+				This route lives in <code>src/pages/</code>, so it bypasses Starlight entirely
+				and renders exactly the HTML below.
+			</p>
+			<ul>
+				{features.map((f) => (
+					<li><strong>{f.name}</strong> — {f.detail}</li>
+				))}
+			</ul>
+			<p>Rendered at build time: <code>{builtAt}</code></p>
+			<p><a href={base}>← Back to the docs</a></p>
+		</main>
+	</body>
+</html>

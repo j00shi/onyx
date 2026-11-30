@@ -1,0 +1,38 @@
+---
+title: Interactive islands
+description: Adding client-side behavior to otherwise static pages.
+---
+
+import Counter from '../../../components/Counter.astro';
+
+Astro renders pages to static HTML and ships **zero JavaScript by default**. When you
+_do_ need interactivity, you add it as a small "island" — a component whose script runs
+in the browser, while the rest of the page stays static.
+
+## A vanilla-JS island
+
+The counter below is an `.astro` component with a `<script>` block. Astro bundles that
+script and runs it on the client, with no UI framework involved:
+
+<Counter />
+
+Click the buttons — the state lives entirely in the browser.
+
+## How it works
+
+- The component's markup is rendered on the server.
+- Its `<script>` is collected, bundled, and sent to the browser.
+- `<style>` blocks are scoped to the component automatically.
+
+## Going further with frameworks
+
+For richer state you can add a UI framework (React, Preact, Vue, Svelte, Solid) with
+`npx astro add react`, then control _when_ its JS loads with client directives:
+
+```astro
+<MyComponent client:load />   <!-- hydrate immediately -->
+<MyComponent client:visible /> <!-- hydrate when scrolled into view -->
+<MyComponent client:idle />    <!-- hydrate when the browser is idle -->
+```
+
+That selective hydration is the core idea behind Astro's islands architecture.

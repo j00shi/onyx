@@ -1,0 +1,73 @@
+---
+title: Starlight components
+description: Rich building blocks you get out of the box with Starlight.
+---
+
+import { Aside, Tabs, TabItem, Steps, Card, CardGrid, FileTree, LinkCard, Badge } from '@astrojs/starlight/components';
+
+Starlight ships a set of components you can drop into any `.mdx` page.
+
+## Asides (callouts)
+
+You can use the Markdown directive syntax:
+
+:::note
+This is a note aside.
+:::
+
+:::tip[Did you know?]
+Asides support custom titles.
+:::
+
+:::caution
+Careful — this is a warning.
+:::
+
+:::danger
+This one signals something dangerous.
+:::
+
+...or the `<Aside>` component for the same result.
+
+## Tabs
+
+<Tabs>
+	<TabItem label="npm">```sh npm install ```</TabItem>
+	<TabItem label="pnpm">```sh pnpm install ```</TabItem>
+	<TabItem label="cargo">```sh cargo build ```</TabItem>
+</Tabs>
+
+## Steps
+
+<Steps>
+
+1. Write a page in `src/content/docs/`.
+2. Add it to the `sidebar` in `astro.config.mjs`.
+3. Run `npm run dev` and see it live.
+
+</Steps>
+
+## Cards and badges
+
+<CardGrid>
+	<Card title="Fast" icon="rocket">Ships zero JS by default. <Badge text="static" variant="success" /></Card>
+	<Card title="Flexible" icon="setting">Markdown, MDX, or full Astro pages.</Card>
+</CardGrid>
+
+## File trees
+
+<FileTree>
+
+- docs/
+  - astro.config.mjs
+  - src/
+    - content/
+      - docs/
+        - index.mdx
+    - components/
+
+</FileTree>
+
+## Link cards
+
+<LinkCard title="Astro documentation" href="https://docs.astro.build" description="The full Astro reference." />
